@@ -1,6 +1,19 @@
-# Pebblehertz
+# Pebblehertz for Motorola Razr 2025
 
-Pebble Time watchfaces running natively on the rear display of the Unihertz Titan 2.
+Pebble Time watchfaces running natively on the cover display of the Motorola Razr 2025. This fork is based on Pebblehertz 0.8.9 and retains support for the Unihertz Titan 2 rear display.
+
+## Motorola Razr 2025 setup
+
+The Razr does not require a private Motorola SDK. It runs ordinary resizable Android activities on the cover display, with access controlled by the phone's External display settings.
+
+1. Install Pebblehertz and open it once with the phone unfolded.
+2. Go to **Settings > External display > App settings > Pebblehertz**.
+3. Turn on **Allow on external display** and choose **Auto transition**.
+4. Open Pebblehertz and close the phone. The management UI automatically switches to the fullscreen Pebble watchface surface at cover-display dimensions. Flip the phone open to return to the watchface locker.
+
+The 2025 Razr cover panel is `1056×1066`. This fork recognizes that near-square Motorola window while continuing to reject the `1080×2640` internal display. The app is resizable, handles fold/size configuration changes, and explicitly opts into Motorola's small external display.
+
+Motorola still owns cover-screen locking, sleep display, system gestures, and burn-in protection. Android's `KEEP_SCREEN_ON` request is best effort on the closed cover display; a continuously lit third-party watchface cannot be guaranteed if the firmware chooses to sleep or lock the panel.
 
 ## Product behavior
 
@@ -9,9 +22,9 @@ Pebble Time watchfaces running natively on the rear display of the Unihertz Tita
 - The locker distinguishes a UI selection from the exact UUID acknowledged by PebbleOS: `QUEUED` becomes `ACTIVE / ON AIR` only after runtime confirmation.
 - Bundled watchfaces are preinstalled in persistent Basalt SPI flash; imported PBWs are installed once and retained.
 - A notification-free Android service owns PebbleOS independently from the main Activity.
-- When the app opens in the Titan 2 compact rear window, it routes directly to the fullscreen Pebble framebuffer.
+- When the app opens in a Razr cover window or the Titan 2 compact rear window, it routes directly to the fullscreen Pebble framebuffer.
 - Rear mode consumes touch and generic motion input, blocks Back/predictive Back and requests full-window system-gesture exclusion.
-- Rear-mode detection uses both Android `displayId` and actual window pixel bounds because Titan firmware can expose the rear screen as display 0.
+- Compact-display detection uses Android `displayId`, actual window pixel bounds, and a Motorola Razr device guard because both vendors can expose the compact screen as display 0.
 
 ## Current state
 
@@ -153,7 +166,7 @@ Build locally with:
 ```bash
 python3 scripts/fetch_bundled_watchfaces.py
 PEBBLE_SDK_VERSION=4.17 python3 scripts/fetch_pebble_basalt_firmware.py
-gradle :app:assembleDebug
+./gradlew :app:assembleDebug
 ```
 
 The APK is generated at:

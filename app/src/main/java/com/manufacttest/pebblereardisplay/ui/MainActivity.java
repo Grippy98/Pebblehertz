@@ -235,7 +235,12 @@ public final class MainActivity extends Activity {
     private void scheduleRearModeRecheck() {
         View decor = getWindow().getDecorView();
         decor.post(() -> {
-            if (!rearMode && DisplayUtils.isCompactRearBounds(decor.getWidth(), decor.getHeight())) {
+            if (!rearMode && DisplayUtils.isCompactCoverBounds(
+                    decor.getWidth(),
+                    decor.getHeight(),
+                    Build.MANUFACTURER,
+                    Build.MODEL
+            )) {
                 showRearSurface();
             }
         });
@@ -674,8 +679,11 @@ private static int parseTime(String value) {
         icon.setGravity(Gravity.CENTER);
         panel.addView(icon, new LinearLayout.LayoutParams(dp(28), dp(38)));
 
+        String setupHint = DisplayUtils.isMotorolaRazr()
+                ? "Razr setup: Settings > External display > App settings > Pebblehertz, enable Allow on external display, then choose Auto transition."
+                : "For an always-on rear face: allow DuraSpeed, disable App blocker and use Unrestricted battery mode.";
         TextView hint = bodyText(
-                "For an always-on rear face: allow DuraSpeed, disable App blocker and use Unrestricted battery mode.",
+                setupHint,
                 12,
                 getColor(R.color.text_secondary)
         );
@@ -1122,7 +1130,9 @@ public void onRequestPermissionsResult(
         }
         Toast.makeText(
                 this,
-                "Also enable Pebblehertz in DuraSpeed and disable it in App blocker.",
+                DisplayUtils.isMotorolaRazr()
+                        ? "Also allow Pebblehertz in External display > App settings and choose Auto transition."
+                        : "Also enable Pebblehertz in DuraSpeed and disable it in App blocker.",
                 Toast.LENGTH_LONG
         ).show();
         openAppDetails();

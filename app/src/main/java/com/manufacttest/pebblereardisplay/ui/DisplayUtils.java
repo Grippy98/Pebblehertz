@@ -8,16 +8,21 @@ import android.os.Build;
 import android.view.Display;
 import android.view.WindowMetrics;
 
+import java.util.Locale;
+
 final class DisplayUtils {
     static final String EXTRA_FORCE_REAR_MODE =
             "com.manufacttest.pebblereardisplay.extra.FORCE_REAR_MODE";
     static final String EXTRA_PREVIEW_MODE =
             "com.manufacttest.pebblereardisplay.extra.PREVIEW_MODE";
 
-    // Titan 2 firmware can expose the rear app window as display 0. In that case
-    // the compact window bounds are a more reliable signal than displayId.
+    // Titan 2 and Motorola Razr firmware can expose their compact app window as
+    // display 0. In that case the window bounds are more reliable than displayId.
     private static final int MAX_REAR_SHORT_EDGE_PX = 720;
     private static final int MAX_REAR_LONG_EDGE_PX = 900;
+    private static final int MAX_RAZR_COVER_SHORT_EDGE_PX = 1_300;
+    private static final int MAX_RAZR_COVER_LONG_EDGE_PX = 1_500;
+    private static final float MAX_RAZR_COVER_ASPECT_RATIO = 1.40f;
 
     private DisplayUtils() {}
 
@@ -42,7 +47,44 @@ final class DisplayUtils {
         }
 
         Point windowSize = currentWindowSize(activity);
-        return isCompactRearBounds(windowSize.x, windowSize.y);
+        return isCompactCoverBounds(
+                windowSize.x,
+                windowSize.y,
+                Build.MANUFACTURER,
+                Build.MODEL
+        );
+    }
+
+    static boolean isCompactCoverBounds(
+            int widthPx,
+            int heightPx,
+            String manufacturer,
+            String model
+    ) {
+        if (isCompactRearBounds(widthPx, heightPx)) {
+            return true;
+        }
+        if (!isMotorolaRazr(manufacturer, model) || widthPx <= 0 || heightPx <= 0) {
+            return false;
+        }
+
+        int shortEdge = Math.min(widthPx, heightPx);
+        int longEdge = Math.max(widthPx, heightPx);
+        float aspectRatio = longEdge / (float) shortEdge;
+        return shortEdge <= MAX_RAZR_COVER_SHORT_EDGE_PX
+                && longEdge <= MAX_RAZR_COVER_LONG_EDGE_PX
+                && aspectRatio <= MAX_RAZR_COVER_ASPECT_RATIO;
+    }
+
+    static boolean isMotorolaRazr() {
+        return isMotorolaRazr(Build.MANUFACTURER, Build.MODEL);
+    }
+
+    static boolean isMotorolaRazr(String manufacturer, String model) {
+        String normalizedManufacturer = normalize(manufacturer);
+        String normalizedModel = normalize(model);
+        return normalizedManufacturer.contains("motorola")
+                && normalizedModel.contains("razr");
     }
 
     static boolean isCompactRearBounds(int widthPx, int heightPx) {
@@ -67,5 +109,9 @@ final class DisplayUtils {
             display.getRealSize(result);
         }
         return result;
+    }
+
+    private static String normalize(String value) {
+        return value == null ? "" : value.toLowerCase(Locale.US).replace(" ", "");
     }
 }

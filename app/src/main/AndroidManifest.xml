@@ -14,6 +14,10 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.PebbleRearDisplay">
 
+        <meta-data
+            android:name="com.motorola.allow_activities_on_small_external_display"
+            android:value="true" />
+
         <service
             android:name=".runtime.PebbleRuntimeService"
             android:exported="false"

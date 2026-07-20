@@ -1,6 +1,8 @@
 package com.manufacttest.pebblereardisplay.ui;
 
 import android.app.Activity;
+import android.content.Intent;
+import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -17,6 +19,7 @@ import android.window.OnBackInvokedDispatcher;
 
 public final class RearDisplayActivity extends Activity {
     private boolean previewMode;
+    private boolean returningToMain;
     private View rearSurface;
     private OnBackInvokedCallback backCallback;
 
@@ -76,6 +79,7 @@ public final class RearDisplayActivity extends Activity {
         rearSurface.requestFocus();
         registerBackGuard();
         rearSurface.post(() -> RearUi.lockRearSurface(this, rearSurface));
+        scheduleDisplayRoleRecheck();
     }
 
     private void registerBackGuard() {
@@ -99,6 +103,13 @@ public final class RearDisplayActivity extends Activity {
         if (rearSurface != null) {
             RearUi.lockRearSurface(this, rearSurface);
         }
+        scheduleDisplayRoleRecheck();
+    }
+
+    @Override
+    public void onConfigurationChanged(Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        scheduleDisplayRoleRecheck();
     }
 
     @Override
@@ -144,6 +155,7 @@ public final class RearDisplayActivity extends Activity {
         super.onWindowFocusChanged(hasFocus);
         if (hasFocus && rearSurface != null) {
             RearUi.lockRearSurface(this, rearSurface);
+            scheduleDisplayRoleRecheck();
         }
     }
 
@@ -157,6 +169,35 @@ public final class RearDisplayActivity extends Activity {
             RearUi.leaveImmersive(this);
         }
         super.onDestroy();
+    }
+
+    private void scheduleDisplayRoleRecheck() {
+        if (previewMode || returningToMain || !DisplayUtils.isMotorolaRazr()) {
+            return;
+        }
+        getWindow().getDecorView().post(() -> {
+            if (returningToMain) {
+                return;
+            }
+            View decor = getWindow().getDecorView();
+            if (decor.getWidth() <= 0 || decor.getHeight() <= 0) {
+                return;
+            }
+            if (DisplayUtils.isCompactCoverBounds(
+                    decor.getWidth(),
+                    decor.getHeight(),
+                    Build.MANUFACTURER,
+                    Build.MODEL
+            )) {
+                return;
+            }
+
+            returningToMain = true;
+            Intent main = new Intent(this, MainActivity.class)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+            startActivity(main);
+            finish();
+        });
     }
 
     private int dp(int value) {
